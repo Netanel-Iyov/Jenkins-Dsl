@@ -9,14 +9,14 @@ production:
   CLIENT_IMAGE: harbor.niyov.com/applications/todo-list-client
   REACT_APP_API_BASE: https://api-todo-list.niyov.com
   ARGOCD_GITOPS_BRANCH: new-cluster
-  APPLICATION_MANIFEST: todo-list-app/prod-app.yaml
+  APPLICATION_MANIFEST: todo-list-new/prod-app.yaml
 
 staging:
   API_IMAGE: harbor.niyov.com/applications/todo-list-api-staging
   CLIENT_IMAGE: harbor.niyov.com/applications/todo-list-client-staging
   REACT_APP_API_BASE: https://api-todo-list-staging.niyov.com
   ARGOCD_GITOPS_BRANCH: new-cluster
-  APPLICATION_MANIFEST: todo-list-app/staging-app.yaml
+  APPLICATION_MANIFEST: todo-list-new/staging-app.yaml
 
 
 testing:
@@ -24,4 +24,4 @@ testing:
   CLIENT_IMAGE: harbor.niyov.com/applications/todo-list-client-testing
   REACT_APP_API_BASE: https://api-todo-list-testing.niyov.com
   ARGOCD_GITOPS_BRANCH: new-cluster
-  APPLICATION_MANIFEST: todo-list-app/testing-app.yaml
+  APPLICATION_MANIFEST: todo-list-new/testing-app.yaml
