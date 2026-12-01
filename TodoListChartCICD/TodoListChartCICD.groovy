@@ -44,12 +44,20 @@ pipeline {
                         dir("Todo-list/api") {
                             script {
                                 container('docker') {
-                                    docker.withRegistry(DOCKER_REGISTRY, DOCKER_REGISTRY_CREDENTIALS) {
-                                        def imageTag = "${API_IMAGE}:${IMAGE_TAG}"
-                                        def dockerImage = docker.build(imageTag, "--no-cache -f Dockerfile.prod .")
-                                        dockerImage.push()
+                                    withCredentials([usernamePassword(credentialsId: DOCKER_REGISTRY_CREDENTIALS, usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASS')]) {
+                                        // Not docker.withRegistry: the k8s plugin double-quotes its args, so the shell expands the $ in robot$jenkins-ci.
+                                        withEnv(["DOCKER_CONFIG=${pwd(tmp: true)}/docker-api"]) {
+                                            try {
+                                                sh 'mkdir -p "$DOCKER_CONFIG" && printf "%s" "$REGISTRY_PASS" | docker login -u "$REGISTRY_USER" --password-stdin "$DOCKER_REGISTRY"'
+                                                def imageTag = "${API_IMAGE}:${IMAGE_TAG}"
+                                                sh "docker build --no-cache -t ${imageTag} -f Dockerfile.prod ."
+                                                sh "docker push ${imageTag}"
 
-                                        env.API_TAG = imageTag
+                                                env.API_TAG = imageTag
+                                            } finally {
+                                                sh 'rm -rf "$DOCKER_CONFIG"'
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -62,13 +70,20 @@ pipeline {
                         dir("Todo-list/client") {
                             script {
                                 container('docker') {
-                                    // Use withCredentials to retrieve the secret file
-                                    def imageTag = "${CLIENT_IMAGE}:${IMAGE_TAG}"
-                                    docker.withRegistry(DOCKER_REGISTRY, DOCKER_REGISTRY_CREDENTIALS) {
-                                        def dockerImage = docker.build(imageTag, "--no-cache --build-arg REACT_APP_API_BASE=${REACT_APP_API_BASE} -f Dockerfile.prod .")
-                                        dockerImage.push()
+                                    withCredentials([usernamePassword(credentialsId: DOCKER_REGISTRY_CREDENTIALS, usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASS')]) {
+                                        // Own config dir: this stage runs in parallel with the API build in the same container.
+                                        withEnv(["DOCKER_CONFIG=${pwd(tmp: true)}/docker-client"]) {
+                                            try {
+                                                sh 'mkdir -p "$DOCKER_CONFIG" && printf "%s" "$REGISTRY_PASS" | docker login -u "$REGISTRY_USER" --password-stdin "$DOCKER_REGISTRY"'
+                                                def imageTag = "${CLIENT_IMAGE}:${IMAGE_TAG}"
+                                                sh "docker build --no-cache --build-arg REACT_APP_API_BASE=${REACT_APP_API_BASE} -t ${imageTag} -f Dockerfile.prod ."
+                                                sh "docker push ${imageTag}"
 
-                                        env.CLIENT_TAG = imageTag
+                                                env.CLIENT_TAG = imageTag
+                                            } finally {
+                                                sh 'rm -rf "$DOCKER_CONFIG"'
+                                            }
+                                        }
                                     }
                                 }
                             }
