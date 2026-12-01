@@ -15,17 +15,41 @@ spec:
       args:
         - infinity
     - name: docker
-      image: docker:latest
+      image: docker:27-cli
       command:
         - "sleep"
       args:
         - "99d"
+      env:
+        - name: DOCKER_HOST
+          value: tcp://localhost:2376
+        - name: DOCKER_TLS_VERIFY
+          value: "1"
+        - name: DOCKER_CERT_PATH
+          value: /certs/client
       volumeMounts:
-        - name: docker-daemon
-          mountPath: /var/run/docker.sock
+        - name: docker-certs
+          mountPath: /certs
+          readOnly: true
       tty: true
+    # The node runs containerd (no /var/run/docker.sock), so builds use a TLS-only dind sidecar.
+    - name: dind
+      image: docker:27-dind
+      securityContext:
+        privileged: true
+      readinessProbe:
+        exec:
+          command: ["docker", "info"]
+        initialDelaySeconds: 5
+        periodSeconds: 3
+        failureThreshold: 30
+      volumeMounts:
+        - name: docker-certs
+          mountPath: /certs
+        - name: docker-storage
+          mountPath: /var/lib/docker
   volumes:
-    - name: docker-daemon
-      hostPath:
-        path: /var/run/docker.sock
-        type: Socket
+    - name: docker-certs
+      emptyDir: {}
+    - name: docker-storage
+      emptyDir: {}
